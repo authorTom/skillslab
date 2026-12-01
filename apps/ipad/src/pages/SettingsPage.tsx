@@ -74,7 +74,7 @@ export default function SettingsPage({ back, navigate }: SettingsPageProps) {
             <div className="mt-8 flex items-center gap-4 rounded-[1.25rem] bg-surface p-4 shadow-card ring-1 ring-line">
               <BrandMark className="h-14 w-14 shrink-0 drop-shadow-sm" />
               <div className="min-w-0">
-                <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-3">Installed content</p>
+                <p className="text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">Installed content</p>
                 <p className="mt-0.5 font-mono text-[1.0625rem] text-ink">{info ? `v${info.releaseVersion}` : "None"}</p>
                 {published && <p className="text-[0.8125rem] text-ink-2">Published {published}</p>}
               </div>

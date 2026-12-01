@@ -755,8 +755,10 @@ function StoryboardPanel({
               className="group flex h-11 w-full items-center rounded-md"
             >
               <span
-                className={`h-1 w-full rounded-full transition-colors duration-300 ${
-                  i < index ? "bg-accent/45" : i === index ? "bg-accent" : "bg-line-strong group-hover:bg-ink-3"
+                // State shows by height as well as colour: the current step is
+                // taller. line-strong is too faint (about 1.5:1) to carry meaning.
+                className={`w-full rounded-full transition-colors duration-300 ${
+                  i === index ? "h-2 bg-accent" : i < index ? "h-1 bg-accent" : "h-1 bg-ink-3 group-hover:bg-ink-2"
                 }`}
               />
             </button>
@@ -766,7 +768,7 @@ function StoryboardPanel({
 
       <div className="mt-1 flex items-start gap-6 px-1">
         <div aria-hidden="true" className="shrink-0 pt-1">
-          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-3">Step</p>
+          <p className="text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">Step</p>
           <p className="mt-0.5 font-mono text-[1.75rem] font-light leading-none tabular-nums text-accent-ink">
             {pad(index + 1)}
             <span className="text-[0.9375rem] text-ink-3">/{pad(frames.length)}</span>

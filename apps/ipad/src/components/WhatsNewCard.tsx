@@ -106,7 +106,7 @@ function ChangeList({
 }) {
   return (
     <div className="mt-4">
-      <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-3">{label}</p>
+      <p className="text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">{label}</p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {skills.map((s) => (
           <SkillChip key={s.slug} skill={s} kind={kind} onOpen={onOpen} />
@@ -133,7 +133,7 @@ function SkillChip({
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 py-1 pl-2 pr-4 text-[0.9375rem] font-medium text-ink ring-1 ring-inset ring-line transition hover:ring-line-strong active:scale-[0.97]"
       >
         <span
-          className={`rounded-full px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-[0.1em] ${
+          className={`rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold tracking-[0.02em] ${
             kind === "new" ? "bg-accent text-on-accent" : "bg-surface-3 text-ink-2"
           }`}
         >

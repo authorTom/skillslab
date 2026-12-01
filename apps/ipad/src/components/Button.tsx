@@ -1,7 +1,7 @@
 import Spinner from "./Spinner";
 
 export type ButtonVariant = "primary" | "secondary" | "tinted" | "danger" | "destructive" | "plain";
-export type ButtonSize = "md" | "lg";
+export type ButtonSize = "md" | "lg" | "xl";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent shadow-sm hover:bg-accent-hover",
@@ -12,10 +12,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
   plain: "text-accent-ink hover:bg-accent-soft",
 };
 
-// Both sizes clear Apple's 44pt minimum touch target.
+// Every size clears Apple's 44pt minimum touch target.
 const SIZES: Record<ButtonSize, string> = {
   md: "min-h-11 px-5 text-[0.9375rem] gap-2 rounded-full",
   lg: "min-h-13 px-7 text-base gap-2.5 rounded-full",
+  xl: "min-h-15 px-8 text-[1.0625rem] gap-2.5 rounded-full",
 };
 
 /** Class list for a button-styled element, for links that look like buttons. */

@@ -222,7 +222,7 @@ export default function HomePage({ navigate }: HomePageProps) {
           <BrandMark className="h-9 w-9 drop-shadow-sm" />
           <div className="leading-tight">
             <p className="text-[1.0625rem] font-semibold tracking-[-0.02em]">SkillsLab</p>
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-3">Reader</p>
+            <p className="text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">Reader</p>
           </div>
         </div>
 
@@ -519,7 +519,7 @@ function SkillSection({
           <h2 id={headingId} className="font-display text-[1.75rem] leading-tight tracking-[-0.018em]">
             {section.name}
           </h2>
-          <span className="font-mono text-[0.75rem] uppercase tracking-[0.12em] tabular-nums text-ink-3">
+          <span className="text-[0.8125rem] font-semibold tracking-[0.02em] tabular-nums text-ink-3">
             {section.skills.length === 1 ? "1 skill" : `${section.skills.length} skills`}
           </span>
         </div>
@@ -592,7 +592,7 @@ function SkillCard({
           </span>
           <div className="min-w-0 flex-1">
             {categoryName && (
-              <p className="mb-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-accent-ink">{categoryName}</p>
+              <p className="mb-1 text-[0.8125rem] font-semibold tracking-[0.02em] text-accent-ink">{categoryName}</p>
             )}
             <Heading
               id={titleId}
