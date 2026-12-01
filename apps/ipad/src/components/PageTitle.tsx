@@ -16,7 +16,7 @@ export default function PageTitle({ title, eyebrow, children, className = "", si
         className={`font-display font-normal tracking-[-0.022em] text-balance ${
           size === "xl"
             ? "text-[2.75rem] leading-[1.02] sm:text-[3.5rem]"
-            : "text-[2.5rem] leading-[1.05] sm:text-[2.875rem]"
+            : "text-[2.375rem] leading-[1.05]"
         }`}
       >
         {title}
@@ -28,7 +28,7 @@ export default function PageTitle({ title, eyebrow, children, className = "", si
   );
 }
 
-/** Small monospaced label used above titles and for metadata. */
+/** Small sentence-case label used above titles and for metadata. */
 export function Eyebrow({ children, className = "", tone = "accent" }: {
   children: React.ReactNode;
   className?: string;
@@ -36,7 +36,7 @@ export function Eyebrow({ children, className = "", tone = "accent" }: {
 }) {
   return (
     <p
-      className={`font-mono text-[0.75rem] font-medium uppercase tracking-[0.12em] ${
+      className={`text-[0.8125rem] font-semibold tracking-[0.02em] ${
         tone === "accent" ? "text-accent-ink" : "text-ink-3"
       } ${className}`}
     >

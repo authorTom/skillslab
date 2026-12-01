@@ -100,7 +100,7 @@ export default function App() {
         <BrandMark className="h-16 w-16 drop-shadow-sm" />
         <div className="flex items-center gap-2.5 text-ink-2">
           <Spinner className="h-4 w-4" />
-          <span className="font-mono text-[0.75rem] uppercase tracking-[0.12em]">Loading content</span>
+          <span className="text-[0.8125rem] font-semibold tracking-[0.02em]">Loading content</span>
         </div>
       </div>
     );
@@ -110,7 +110,7 @@ export default function App() {
     return (
       <main className="safe-top safe-bottom flex min-h-screen animate-rise flex-col items-center justify-center bg-canvas px-8 text-center">
         <BrandMark className="h-20 w-20 drop-shadow-md" />
-        <p className="mt-10 font-mono text-[0.75rem] uppercase tracking-[0.14em] text-accent-ink">Clinical skills, offline</p>
+        <p className="mt-10 text-[0.8125rem] font-semibold tracking-[0.02em] text-accent-ink">Clinical skills, offline</p>
         <h1 className="mt-3 font-display text-[3rem] leading-[1.02] tracking-[-0.025em] sm:text-[3.75rem]">
           Welcome to <em className="italic">SkillsLab</em>
         </h1>

@@ -14,7 +14,7 @@ export function GroupedSection({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="mb-2.5 px-4 font-mono text-[0.75rem] font-medium uppercase tracking-[0.12em] text-ink-3">
+      <h2 id={headingId} className="mb-2.5 px-4 text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">
         {title}
       </h2>
       <div className="overflow-hidden rounded-[1.25rem] bg-surface shadow-card ring-1 ring-line">{children}</div>

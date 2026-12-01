@@ -54,7 +54,7 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
     >
       <header className="safe-top shrink-0">
         <div className="flex min-h-16 items-center justify-between gap-3 px-3 sm:px-6">
-          <p className="pl-3 font-mono text-[0.75rem] uppercase tracking-[0.12em] text-ink-3">
+          <p className="pl-3 text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">
             How to use SkillsLab
           </p>
           <Button variant="plain" onClick={onClose}>
@@ -134,7 +134,7 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
                 >
                   <span
                     className={`block h-2 rounded-full transition-all duration-300 ${
-                      i === index ? "w-5 bg-accent" : "w-2 bg-line-strong"
+                      i === index ? "w-5 bg-accent" : "w-2 bg-ink-3"
                     }`}
                   />
                 </button>
@@ -282,9 +282,9 @@ function Art({ art }: { art: TutorialArt }) {
                 <ChevronRightIcon className="h-5 w-5" />
               </span>
             </div>
-            <div className="mt-4 flex gap-1.5">
+            <div className="mt-4 flex items-center gap-1.5">
               {[0, 1, 2, 3, 4].map((i) => (
-                <span key={i} className={`h-1 flex-1 rounded-full ${i < 2 ? "bg-accent/45" : i === 2 ? "bg-accent" : "bg-line-strong"}`} />
+                <span key={i} className={`flex-1 rounded-full ${i === 2 ? "h-2 bg-accent" : i < 2 ? "h-1 bg-accent" : "h-1 bg-ink-3"}`} />
               ))}
             </div>
             <p className="mt-3 font-display text-[1.125rem]">
@@ -317,7 +317,7 @@ function Art({ art }: { art: TutorialArt }) {
                   <span className={`flex-1 text-[0.875rem] ${i < 2 ? "text-ink-2 line-through" : "text-ink"}`}>{step}</span>
                   <span
                     className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                      i < 2 ? "bg-accent text-on-accent" : "ring-2 ring-inset ring-line-strong"
+                      i < 2 ? "bg-accent text-on-accent" : "ring-2 ring-inset ring-ink-3"
                     }`}
                   >
                     {i < 2 && <CheckIcon className="h-3.5 w-3.5" />}

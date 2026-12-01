@@ -294,7 +294,7 @@ export default function PracticeMode({ title, steps, progress, onChange, onClose
                       <span
                         aria-hidden="true"
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
-                          checked ? "bg-accent text-on-accent" : "ring-2 ring-inset ring-line-strong"
+                          checked ? "bg-accent text-on-accent" : "ring-2 ring-inset ring-ink-3"
                         }`}
                       >
                         {checked && <CheckIcon className="h-4.5 w-4.5" />}
@@ -313,7 +313,7 @@ export default function PracticeMode({ title, steps, progress, onChange, onClose
                 completion
               ) : next ? (
                 <div>
-                  <Eyebrow tone="muted">Next · Step {pad(nextIndex + 1)}</Eyebrow>
+                  <Eyebrow tone="muted">Next: step {nextIndex + 1}</Eyebrow>
                   {showPictures && next.src ? (
                     <div className="relative mt-3 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.25rem] bg-stage shadow-raised">
                       <img

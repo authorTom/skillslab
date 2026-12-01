@@ -88,13 +88,13 @@ export default function SkillPage({ slug, back }: SkillPageProps) {
             <button
               type="button"
               onClick={back}
-              className="-ml-2 mb-8 hidden min-h-11 items-center gap-0.5 rounded-lg pr-3 text-[1.0625rem] text-accent-ink transition-opacity active:opacity-50 lg:inline-flex"
+              className="-ml-2 mb-8 hidden min-h-11 items-center gap-0.5 rounded-lg pr-3 text-[1.0625rem] font-medium text-accent-ink transition-opacity active:opacity-50 lg:inline-flex"
             >
               <ChevronLeftIcon className="h-6 w-6" />
               Skills
             </button>
             <PageTitle eyebrow={categoryName} title={skill.title}>
-              {skill.description && <p>{skill.description}</p>}
+              {skill.description && <p className="select-text">{skill.description}</p>}
             </PageTitle>
           </div>
         }

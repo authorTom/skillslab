@@ -182,7 +182,7 @@ function CandidateCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="font-semibold">Version {manifest.release_version}</p>
             <span
-              className={`rounded-full px-2.5 py-0.5 font-mono text-[0.6875rem] uppercase tracking-[0.08em] ${
+              className={`rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold tracking-[0.02em] ${
                 kind === "older" ? "bg-warning-soft text-warning-ink" : "bg-accent-soft text-accent-ink"
               }`}
             >

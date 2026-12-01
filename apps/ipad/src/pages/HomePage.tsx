@@ -1,6 +1,14 @@
 import { useEffect, useId, useState, useMemo } from "react";
 import type { Group, Category, Skill } from "@/data/types";
-import { getReleaseInfo, listGroups, listCategories, listSkills, searchSkills } from "@/data/catalogue";
+import {
+  getReleaseInfo,
+  listGroups,
+  listCategories,
+  listResourceSummaries,
+  listSkills,
+  searchSkills,
+  type ResourceSummary,
+} from "@/data/catalogue";
 import { assetUrl } from "@/data/assets";
 import Header from "@/components/Header";
 import PageTitle from "@/components/PageTitle";
@@ -8,6 +16,7 @@ import SearchBar from "@/components/SearchBar";
 import BrandMark from "@/components/BrandMark";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
+import ResourceIcon from "@/components/ResourceIcon";
 import { SearchIcon, SettingsIcon, StoryboardIcon, DownloadIcon, HelpIcon } from "@/components/icons";
 import Tutorial from "@/components/Tutorial";
 import WhatsNewCard from "@/components/WhatsNewCard";
@@ -43,6 +52,7 @@ export default function HomePage({ navigate }: HomePageProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [version, setVersion] = useState<string | null>(null);
+  const [summaries, setSummaries] = useState<Map<number, ResourceSummary>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState(browsing.query);
   const [latestSearch, setLatestSearch] = useState(browsing.latestSearch);
@@ -67,10 +77,17 @@ export default function HomePage({ navigate }: HomePageProps) {
 
   useEffect(() => {
     async function load() {
-      const [g, c, s, release] = await Promise.all([listGroups(), listCategories(), listSkills(), getReleaseInfo()]);
+      const [g, c, s, release, summary] = await Promise.all([
+        listGroups(),
+        listCategories(),
+        listSkills(),
+        getReleaseInfo(),
+        listResourceSummaries(),
+      ]);
       setGroups(g);
       setCategories(c);
       setSkills(s);
+      setSummaries(summary);
       setVersion(release?.version ?? null);
       if (release && !isWhatsNewDismissed(release.id)) {
         void readWhatsNew(release.id).then(setWhatsNew);
@@ -222,7 +239,7 @@ export default function HomePage({ navigate }: HomePageProps) {
           <BrandMark className="h-9 w-9 drop-shadow-sm" />
           <div className="leading-tight">
             <p className="text-[1.0625rem] font-semibold tracking-[-0.02em]">SkillsLab</p>
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-3">Reader</p>
+            <p className="text-[0.8125rem] font-semibold tracking-[0.02em] text-ink-3">Reader</p>
           </div>
         </div>
 
@@ -294,7 +311,7 @@ export default function HomePage({ navigate }: HomePageProps) {
           >
             <SettingsIcon className="h-5 w-5" />
             <span className="flex-1">Settings</span>
-            {version && <span className="font-mono text-[0.75rem] text-ink-3">v{version}</span>}
+            {version && <span className="font-mono text-[0.8125rem] text-ink-3">v{version}</span>}
           </button>
         </div>
       </aside>
@@ -316,18 +333,18 @@ export default function HomePage({ navigate }: HomePageProps) {
             <header key={`${searching}-${activeGroup}-${activeCategory}`} className="animate-rise">
               <PageTitle eyebrow={eyebrow} title={title} size="xl" />
               {loaded && (
-                <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[0.8125rem] tabular-nums text-ink-3">
-                  <span>
-                    <span className="text-ink">{String(visibleSkills.length).padStart(2, "0")}</span>{" "}
-                    {visibleSkills.length === 1 ? "skill" : "skills"}
-                  </span>
-                  {!searching && activeCategory === null && visibleCategories.length > 0 && (
-                    <span>
-                      <span className="text-ink">{String(visibleCategories.length).padStart(2, "0")}</span>{" "}
-                      {visibleCategories.length === 1 ? "category" : "categories"}
-                    </span>
-                  )}
-                  {version && allSelected && <span>Content v{version}</span>}
+                <p className="mt-5 text-[1rem] tabular-nums text-ink-2">
+                  {[
+                    visibleSkills.length === 1 ? "1 skill" : `${visibleSkills.length} skills`,
+                    !searching && activeCategory === null && visibleCategories.length > 0
+                      ? visibleCategories.length === 1
+                        ? "1 category"
+                        : `${visibleCategories.length} categories`
+                      : null,
+                    version && allSelected ? `Content v${version}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
               {update && (
@@ -409,6 +426,7 @@ export default function HomePage({ navigate }: HomePageProps) {
                     key={section.key}
                     section={section}
                     categories={searching ? categoryById : null}
+                    summaries={summaries}
                     navigate={navigate}
                   />
                 ))}
@@ -416,7 +434,7 @@ export default function HomePage({ navigate }: HomePageProps) {
             )}
 
             {loaded && (
-              <p className="mt-20 max-w-xl text-[0.8125rem] leading-relaxed text-ink-3 text-pretty">{TRAINING_NOTICE}</p>
+              <p className="mt-20 max-w-xl text-[0.9375rem] leading-relaxed text-ink-3 text-pretty">{TRAINING_NOTICE}</p>
             )}
           </div>
         </main>
@@ -446,25 +464,26 @@ function SidebarItem({
     <button
       type="button"
       onClick={onClick}
-      aria-current={active ? "true" : undefined}
-      className={`flex min-h-11 w-full items-center gap-3 rounded-xl py-2 pr-3 text-left text-[0.9375rem] transition duration-150 active:scale-[0.98] ${
+      aria-current={active ? "page" : undefined}
+      className={`relative flex min-h-[3.125rem] w-full items-center gap-3 rounded-xl py-2 pr-3 text-left text-[1rem] transition duration-150 active:scale-[0.98] ${
         indent ? "pl-5" : "pl-3"
       } ${
         active
-          ? "bg-surface text-ink shadow-card ring-1 ring-line"
+          ? "bg-accent-soft font-semibold text-accent-ink"
           : `${strong ? "text-ink" : "text-ink-2"} hover:bg-surface/60`
       }`}
     >
+      {active && <span aria-hidden="true" className="absolute inset-y-3 left-0 w-1 rounded-r bg-accent" />}
       {indent && (
         <span
           aria-hidden="true"
           className={`h-1.5 w-1.5 shrink-0 rounded-full transition ${active ? "bg-accent" : "bg-line-strong"}`}
         />
       )}
-      <span className={`min-w-0 flex-1 break-words leading-snug ${strong ? "font-semibold" : active ? "font-medium" : ""}`}>
+      <span className={`min-w-0 flex-1 break-words leading-snug ${strong || active ? "font-semibold" : ""}`}>
         {label}
       </span>
-      <span className={`font-mono text-[0.75rem] tabular-nums ${active ? "text-accent-ink" : "text-ink-3"}`}>
+      <span className={`text-[0.875rem] font-normal tabular-nums ${active ? "text-accent-ink" : "text-ink-2"}`}>
         {count}
       </span>
     </button>
@@ -493,7 +512,7 @@ function Chip({
     >
       {children}
       {count !== undefined && (
-        <span aria-hidden="true" className={`font-mono text-[0.75rem] tabular-nums ${active ? "opacity-70" : "text-ink-3"}`}>
+        <span aria-hidden="true" className={`font-mono text-[0.8125rem] tabular-nums ${active ? "opacity-70" : "text-ink-3"}`}>
           {count}
         </span>
       )}
@@ -504,10 +523,12 @@ function Chip({
 function SkillSection({
   section,
   categories,
+  summaries,
   navigate,
 }: {
   section: Section;
   categories: Map<number, Category> | null;
+  summaries: Map<number, ResourceSummary>;
   navigate: (path: string) => void;
 }) {
   const headingId = useId();
@@ -519,17 +540,17 @@ function SkillSection({
           <h2 id={headingId} className="font-display text-[1.75rem] leading-tight tracking-[-0.018em]">
             {section.name}
           </h2>
-          <span className="font-mono text-[0.75rem] uppercase tracking-[0.12em] tabular-nums text-ink-3">
+          <span className="text-[0.8125rem] font-semibold tracking-[0.02em] tabular-nums text-ink-3">
             {section.skills.length === 1 ? "1 skill" : `${section.skills.length} skills`}
           </span>
         </div>
       )}
       <ul className="grid grid-cols-1 gap-x-7 gap-y-11 sm:grid-cols-2 xl:grid-cols-3">
-        {section.skills.map((skill, i) => (
+        {section.skills.map((skill) => (
           <SkillCard
             key={skill.id}
-            index={i + 1}
             skill={skill}
+            summary={summaries.get(skill.id)}
             categoryName={
               categories && skill.category_id !== null ? categories.get(skill.category_id)?.name : undefined
             }
@@ -543,15 +564,34 @@ function SkillSection({
   );
 }
 
+/** The badges under a card's description, and the same as a sentence for
+ *  VoiceOver ("Video, storyboard with 9 steps, key points"). */
+function summaryParts(summary: ResourceSummary | undefined): { type: string; label: string; spoken: string }[] {
+  if (!summary) return [];
+  const parts: { type: string; label: string; spoken: string }[] = [];
+  if (summary.video) parts.push({ type: "local_video", label: "Video", spoken: "video" });
+  if (summary.storyboardSteps !== null) {
+    const n = summary.storyboardSteps;
+    parts.push(
+      n > 0
+        ? { type: "storyboard", label: n === 1 ? "1 step" : `${n} steps`, spoken: `storyboard with ${n === 1 ? "1 step" : `${n} steps`}` }
+        : { type: "storyboard", label: "Storyboard", spoken: "storyboard" }
+    );
+  }
+  if (summary.pdf) parts.push({ type: "pdf", label: "PDF", spoken: "PDF" });
+  if (summary.keyPoints) parts.push({ type: "key_points", label: "Key points", spoken: "key points" });
+  return parts;
+}
+
 function SkillCard({
-  index,
   skill,
+  summary,
   categoryName,
   headingLevel,
   navigate,
 }: {
-  index: number;
   skill: Skill;
+  summary?: ResourceSummary;
   categoryName?: string;
   headingLevel: 2 | 3;
   navigate: (path: string) => void;
@@ -560,6 +600,10 @@ function SkillCard({
   const thumb = assetUrl(skill.thumbnail_asset);
   const titleId = useId();
   const descriptionId = useId();
+  const summaryId = useId();
+  const parts = summaryParts(summary);
+  const spoken = parts.map((p) => p.spoken).join(", ");
+  const describedBy = [skill.description && descriptionId, parts.length > 0 && summaryId].filter(Boolean).join(" ");
 
   return (
     <li>
@@ -569,10 +613,10 @@ function SkillCard({
         // Name the button by its title alone; the description is read after
         // it, so VoiceOver doesn't announce a paragraph as the control name.
         aria-labelledby={titleId}
-        aria-describedby={skill.description ? descriptionId : undefined}
+        aria-describedby={describedBy || undefined}
         className="group block w-full rounded-[1.25rem] text-left [outline-offset:6px]"
       >
-        <div className="relative aspect-[3/2] overflow-hidden rounded-[1.25rem] bg-surface-2 shadow-card transition duration-300 group-hover:shadow-raised group-active:scale-[0.985]">
+        <div className="relative aspect-[3/2] overflow-hidden rounded-[1.25rem] bg-surface-2 shadow-card transition duration-300 group-hover:shadow-raised group-active:scale-[0.98] group-active:ring-2 group-active:ring-accent">
           {thumb ? (
             <img
               src={thumb}
@@ -586,17 +630,14 @@ function SkillCard({
           )}
           <div className="pointer-events-none absolute inset-0 rounded-[1.25rem] ring-1 ring-inset ring-black/[0.06]" />
         </div>
-        <div className="mt-4 flex gap-4 px-0.5">
-          <span aria-hidden="true" className="pt-[0.2rem] font-mono text-[0.75rem] tabular-nums text-ink-3">
-            {String(index).padStart(2, "0")}
-          </span>
-          <div className="min-w-0 flex-1">
+        <div className="mt-4 px-0.5">
+          <div className="min-w-0">
             {categoryName && (
-              <p className="mb-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-accent-ink">{categoryName}</p>
+              <p className="mb-1 text-[0.8125rem] font-semibold tracking-[0.02em] text-accent-ink">{categoryName}</p>
             )}
             <Heading
               id={titleId}
-              className="text-[1.0625rem] font-medium leading-snug tracking-[-0.012em] text-ink transition-colors group-hover:text-accent-ink"
+              className="text-[1.1875rem] font-semibold leading-snug tracking-[-0.012em] text-ink transition-colors group-hover:text-accent-ink"
             >
               {skill.title}
             </Heading>
@@ -604,6 +645,25 @@ function SkillCard({
               <p id={descriptionId} className="mt-1.5 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-2">
                 {skill.description}
               </p>
+            )}
+            {parts.length > 0 && (
+              <>
+                <div aria-hidden="true" className="mt-3 flex flex-wrap gap-1.5">
+                  {parts.map((part) => (
+                    <span
+                      key={part.type}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-[0.8125rem] font-medium text-ink-2"
+                    >
+                      <ResourceIcon type={part.type} className="h-3.5 w-3.5 shrink-0" />
+                      {part.label}
+                    </span>
+                  ))}
+                </div>
+                {/* Read as the card's description, after the summary text. */}
+                <span id={summaryId} hidden>
+                  {spoken.charAt(0).toUpperCase() + spoken.slice(1)}
+                </span>
+              </>
             )}
           </div>
         </div>
@@ -642,7 +702,7 @@ function SkeletonGrid() {
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i}>
           <div className="aspect-[3/2] animate-pulse rounded-[1.25rem] bg-surface-2" />
-          <div className="mt-4 space-y-2.5 pl-8">
+          <div className="mt-4 space-y-2.5">
             <div className="h-4 w-2/3 animate-pulse rounded bg-surface-3" />
             <div className="h-3.5 w-full animate-pulse rounded bg-surface-2" />
           </div>
