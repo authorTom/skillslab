@@ -1,5 +1,6 @@
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from "@capacitor-community/sqlite";
 import type { Category, Group, MediaItem, Resource, Skill, StoryboardFrame } from "./types";
+import { keyPointSections } from "./keyPoints";
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 let db: SQLiteDBConnection | null = null;
@@ -88,6 +89,47 @@ export async function listAllResources(): Promise<Resource[]> {
 /** Every storyboard frame in the catalogue, for comparing releases. */
 export async function listAllStoryboardFrames(): Promise<StoryboardFrame[]> {
   return query("SELECT * FROM storyboard_frames ORDER BY resource_id, position");
+}
+
+/** What a skill offers, for the summary on its library card. Only what the
+ *  catalogue records: video length isn't stored, so a video is just "a video". */
+export interface ResourceSummary {
+  /** A video that plays on the iPad (not one that streams online). */
+  video: boolean;
+  /** Frames in the skill's first storyboard, or null without a storyboard. */
+  storyboardSteps: number | null;
+  pdf: boolean;
+  keyPoints: boolean;
+}
+
+export async function listResourceSummaries(): Promise<Map<number, ResourceSummary>> {
+  const [rows, skills] = await Promise.all([
+    query<{ skill_id: number; type: string; asset: string | null; frames: number }>(
+      `SELECT r.skill_id, r.type, r.asset,
+              (SELECT COUNT(*) FROM storyboard_frames f WHERE f.resource_id = r.id) AS frames
+       FROM resources r ORDER BY r.skill_id, r.position, r.id`
+    ),
+    listSkills(),
+  ]);
+  const summaries = new Map<number, ResourceSummary>();
+  const summaryFor = (skillId: number) => {
+    let summary = summaries.get(skillId);
+    if (!summary) {
+      summary = { video: false, storyboardSteps: null, pdf: false, keyPoints: false };
+      summaries.set(skillId, summary);
+    }
+    return summary;
+  };
+  for (const row of rows) {
+    const summary = summaryFor(row.skill_id);
+    if (row.type === "local_video" || (row.type === "video" && row.asset)) summary.video = true;
+    else if (row.type === "pdf") summary.pdf = true;
+    else if (row.type === "storyboard" && summary.storyboardSteps === null) summary.storyboardSteps = Number(row.frames);
+  }
+  for (const skill of skills) {
+    if (keyPointSections(skill).length > 0) summaryFor(skill.id).keyPoints = true;
+  }
+  return summaries;
 }
 
 export async function getMedia(id: number): Promise<MediaItem | null> {

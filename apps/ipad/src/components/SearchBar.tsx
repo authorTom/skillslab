@@ -26,12 +26,12 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search skills"
+        placeholder="Search skills or procedures"
         aria-label="Search skills"
         enterKeyHint="search"
         autoCorrect="off"
         spellCheck={false}
-        className="h-12 w-full appearance-none rounded-xl bg-surface pl-11 pr-12 text-base text-ink shadow-card ring-1 ring-inset ring-line outline-none transition placeholder:text-ink-3 focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden"
+        className="h-13 w-full appearance-none rounded-xl bg-surface pl-11 pr-12 text-[1rem] text-ink shadow-card ring-1 ring-inset ring-line-strong outline-none transition placeholder:text-ink-3 focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
