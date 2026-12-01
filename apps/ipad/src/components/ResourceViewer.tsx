@@ -11,7 +11,7 @@ import Spinner from "./Spinner";
 import { Eyebrow } from "./PageTitle";
 import ResourceIcon, { resourceTypeLabel } from "./ResourceIcon";
 import PracticeMode, { NO_PRACTICE, type PracticeProgress } from "./PracticeMode";
-import KeyPointsPanel from "./KeyPointsPanel";
+import KeyPointsPanel, { panelSections, RedFlagsCard } from "./KeyPointsPanel";
 import VideoTools from "./VideoTools";
 import {
   ChecklistIcon,
@@ -61,6 +61,14 @@ function keyPointsTab(skillResources: Resource[]): Resource {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** The second line of a contents row: "Video", "Storyboard · 9 steps"... */
+function contentsMeta(resource: Resource, frameCounts: Record<number, number>): string {
+  const label = resourceTypeLabel(resource.type);
+  const frames = frameCounts[resource.id];
+  if (resource.type !== "storyboard" || !frames) return label;
+  return `${label} · ${frames === 1 ? "1 step" : `${frames} steps`}`;
+}
+
 // pdf.js is large, so it loads only when a PDF is first opened.
 const PdfViewer = lazy(() => import("./PdfViewer"));
 
@@ -70,7 +78,11 @@ const PdfViewer = lazy(() => import("./PdfViewer"));
  * Portrait stacks them, with the contents as a row of tabs.
  */
 export default function ResourceViewer({ resources: skillResources, intro, keyPoints = [] }: ResourceViewerProps) {
-  const resources = keyPoints.length > 0 ? [keyPointsTab(skillResources), ...skillResources] : skillResources;
+  // Red flags are pinned beside every tab, so the key points tab appears
+  // only when there's something else to show in it.
+  const redFlags = keyPoints.find((section) => section.key === "red_flags");
+  const resources =
+    panelSections(keyPoints).length > 0 ? [keyPointsTab(skillResources), ...skillResources] : skillResources;
   const equipment = keyPoints.find((section) => section.key === "equipment")?.items ?? [];
   const [activeId, setActiveId] = useState(resources[0]?.id);
   const active = resources.find((r) => r.id === activeId) ?? resources[0];
@@ -79,6 +91,21 @@ export default function ResourceViewer({ resources: skillResources, intro, keyPo
   const [practice, setPractice] = useState<Record<number, PracticeProgress>>({});
   // Likewise the step each storyboard is showing.
   const [steps, setSteps] = useState<Record<number, number>>({});
+  // Likewise the equipment ticked off on the key points tab. Never saved.
+  const [equipmentReady, setEquipmentReady] = useState<number[]>([]);
+  // Step counts for the contents list.
+  const [frameCounts, setFrameCounts] = useState<Record<number, number>>({});
+  const storyboardIds = skillResources.filter((r) => r.type === "storyboard").map((r) => r.id).join(",");
+
+  useEffect(() => {
+    if (!storyboardIds) return;
+    let cancelled = false;
+    const ids = storyboardIds.split(",").map(Number);
+    void Promise.all(ids.map(async (id) => [id, (await listStoryboardFrames(id)).length] as const)).then((counts) => {
+      if (!cancelled) setFrameCounts(Object.fromEntries(counts));
+    });
+    return () => { cancelled = true; };
+  }, [storyboardIds]);
   const tabs = useRef(new Map<number, HTMLButtonElement>());
   const baseId = useId();
   const tabId = (id: number) => `${baseId}-tab-${id}`;
@@ -102,15 +129,20 @@ export default function ResourceViewer({ resources: skillResources, intro, keyPo
   }
 
   return (
-    <main className="safe-bottom px-6 pb-20 pt-4 sm:px-10 lg:grid lg:grid-cols-[minmax(288px,368px)_minmax(0,1fr)] lg:gap-[56px] lg:px-[48px] lg:pb-0 lg:pt-0">
+    <main className="safe-bottom px-6 pb-20 pt-4 sm:px-10 lg:grid lg:grid-cols-[minmax(300px,392px)_minmax(0,1fr)] lg:gap-[56px] lg:px-[48px] lg:pb-0 lg:pt-0">
       <div className="scrollbar-none lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:pb-10 lg:pt-[calc(env(safe-area-inset-top)+1.5rem)]">
         {intro}
 
+        {redFlags && (
+          <div className="mt-6 lg:mt-8">
+            <RedFlagsCard section={redFlags} />
+          </div>
+        )}
+
         {active && (
           <>
-            <div className="mb-3 mt-10 hidden items-baseline justify-between border-t border-line pt-5 lg:flex">
-              <Eyebrow tone="muted">Contents</Eyebrow>
-              <span className="font-mono text-[0.75rem] tabular-nums text-ink-3">{pad(resources.length)}</span>
+            <div className="mb-3 mt-10 hidden border-t border-line pt-5 lg:block">
+              <Eyebrow tone="muted">{resources.length === 1 ? "1 resource" : `${resources.length} resources`}</Eyebrow>
             </div>
             <div
               role="tablist"
@@ -118,7 +150,7 @@ export default function ResourceViewer({ resources: skillResources, intro, keyPo
               onKeyDown={handleKeyDown}
               className="-mx-6 mt-8 flex gap-2 overflow-x-auto px-6 py-1 scrollbar-none sm:-mx-10 sm:px-10 lg:mx-0 lg:mt-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"
             >
-              {resources.map((resource, i) => {
+              {resources.map((resource) => {
                 const isActive = resource.id === active.id;
                 return (
                   <button
@@ -134,42 +166,38 @@ export default function ResourceViewer({ resources: skillResources, intro, keyPo
                     aria-controls={panelId}
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => setActiveId(resource.id)}
-                    className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-full px-4 text-left ring-1 ring-inset transition duration-150 active:scale-[0.98] lg:min-h-15 lg:w-full lg:gap-4 lg:rounded-xl lg:px-3 lg:py-2.5 ${
+                    className={`relative flex min-h-11 shrink-0 items-center gap-2.5 rounded-full px-4 text-left ring-1 ring-inset transition duration-150 active:scale-[0.98] lg:min-h-16 lg:w-full lg:gap-3.5 lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0 ${
                       isActive
-                        ? "bg-ink text-canvas ring-ink lg:bg-surface lg:text-ink lg:shadow-card lg:ring-line"
-                        : "bg-surface text-ink ring-line hover:ring-line-strong lg:bg-transparent lg:ring-transparent lg:hover:bg-surface/60"
+                        ? "bg-ink text-canvas ring-ink lg:bg-accent-soft lg:text-accent-ink"
+                        : "bg-surface text-ink ring-line hover:ring-line-strong lg:hover:bg-surface-2"
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`hidden w-6 font-mono text-[0.75rem] tabular-nums lg:block ${
-                        isActive ? "text-accent-ink" : "text-ink-3"
-                      }`}
-                    >
-                      {pad(i + 1)}
-                    </span>
+                    {isActive && (
+                      <span aria-hidden="true" className="absolute inset-y-3 left-0 hidden w-1 rounded-r bg-accent lg:block" />
+                    )}
                     <ResourceIcon
                       type={resource.type}
                       className={`h-4 w-4 shrink-0 lg:hidden ${isActive ? "" : "text-ink-3"}`}
                     />
+                    <span
+                      aria-hidden="true"
+                      className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl transition lg:flex ${
+                        isActive ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2"
+                      }`}
+                    >
+                      <ResourceIcon type={resource.type} className="h-5 w-5" />
+                    </span>
                     <span className="min-w-0 lg:flex-1">
                       <span
-                        className={`block max-w-[16rem] truncate text-[0.9375rem] font-medium leading-snug lg:max-w-none lg:whitespace-normal lg:break-words ${
-                          isActive ? "lg:text-ink" : "lg:text-ink-2"
+                        className={`block max-w-[16rem] truncate text-[0.9375rem] font-medium leading-snug lg:max-w-none lg:whitespace-normal lg:break-words lg:text-[1rem] ${
+                          isActive ? "lg:font-semibold" : "lg:text-ink"
                         }`}
                       >
                         {resource.title}
                       </span>
-                      <span className="mt-0.5 hidden font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-ink-3 lg:block">
-                        {resourceTypeLabel(resource.type)}
+                      <span className={`mt-0.5 hidden text-[0.8125rem] font-normal lg:block ${isActive ? "text-accent-ink" : "text-ink-2"}`}>
+                        {contentsMeta(resource, frameCounts)}
                       </span>
-                    </span>
-                    <span
-                      className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-full transition lg:flex ${
-                        isActive ? "bg-accent text-on-accent" : "text-ink-3"
-                      }`}
-                    >
-                      <ResourceIcon type={resource.type} className="h-4 w-4" />
                     </span>
                   </button>
                 );
@@ -187,6 +215,8 @@ export default function ResourceViewer({ resources: skillResources, intro, keyPo
                 resource={active}
                 keyPoints={keyPoints}
                 equipment={equipment}
+                equipmentReady={equipmentReady}
+                onEquipmentReady={setEquipmentReady}
                 practice={practice[active.id] ?? NO_PRACTICE}
                 onPractice={(progress) => setPractice((p) => ({ ...p, [active.id]: progress }))}
                 step={steps[active.id] ?? 0}
@@ -208,6 +238,8 @@ function ResourcePanel({
   resource,
   keyPoints,
   equipment,
+  equipmentReady,
+  onEquipmentReady,
   practice,
   onPractice,
   step,
@@ -216,6 +248,8 @@ function ResourcePanel({
   resource: Resource;
   keyPoints: KeyPointSection[];
   equipment: string[];
+  equipmentReady: number[];
+  onEquipmentReady: (ready: number[]) => void;
   practice: PracticeProgress;
   onPractice: (progress: PracticeProgress) => void;
   step: number;
@@ -223,7 +257,9 @@ function ResourcePanel({
 }) {
   switch (resource.type) {
     case KEY_POINTS_TYPE:
-      return <KeyPointsPanel sections={keyPoints} />;
+      return (
+        <KeyPointsPanel sections={keyPoints} equipmentReady={equipmentReady} onEquipmentReady={onEquipmentReady} />
+      );
     case "video":
       // Releases built before uploaded videos kept their own type exported
       // them as "video" with a bundled asset; play those from the file.
@@ -779,7 +815,7 @@ function StoryboardPanel({
           <p className="sr-only">{label}</p>
           <p
             key={index}
-            className="animate-fade-in font-display text-[1.375rem] leading-snug tracking-[-0.01em] text-ink text-pretty sm:text-[1.5rem]"
+            className="animate-fade-in select-text font-display text-[1.375rem] leading-snug tracking-[-0.01em] text-ink text-pretty sm:text-[1.5rem]"
           >
             {frame.caption || <span className="text-ink-3">No caption for this step.</span>}
           </p>

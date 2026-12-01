@@ -16,7 +16,7 @@ export default function PageTitle({ title, eyebrow, children, className = "", si
         className={`font-display font-normal tracking-[-0.022em] text-balance ${
           size === "xl"
             ? "text-[2.75rem] leading-[1.02] sm:text-[3.5rem]"
-            : "text-[2.5rem] leading-[1.05] sm:text-[2.875rem]"
+            : "text-[2.375rem] leading-[1.05]"
         }`}
       >
         {title}
