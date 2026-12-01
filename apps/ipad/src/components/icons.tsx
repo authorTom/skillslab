@@ -41,6 +41,10 @@ export const SettingsIcon = (p: IconProps) => (
 
 export const PlayIcon = (p: IconProps) => <Svg {...p}><polygon points="6 3 20 12 6 21 6 3" /></Svg>;
 
+export const PauseIcon = (p: IconProps) => (
+  <Svg {...p}><rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" /></Svg>
+);
+
 export const DocumentIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />

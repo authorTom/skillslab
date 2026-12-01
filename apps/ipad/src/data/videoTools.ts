@@ -1,7 +1,12 @@
 /**
  * Learning controls for an uploaded video: chapters, slower speeds, a short
- * replay and an A–B loop. Mirrors the web app's src/lib/chapters.ts and
+ * replay and an A–B loop. Based on the web app's src/lib/chapters.ts and
  * src/lib/video-tools.ts.
+ *
+ * The loop API has diverged from the web app's: the iPad has separate
+ * "Set start", "Set end" and "Clear loop" buttons (setLoopStart, setLoopEnd,
+ * clearLoop) where the web app has one button that cycles (pressLoop).
+ * Chapters, timestamps and loopJump still match.
  */
 
 export interface Chapter {
@@ -67,16 +72,25 @@ export interface LoopRange {
 export const NO_LOOP: LoopRange = { start: null, end: null };
 
 /** A loop shorter than this is almost certainly a double tap. */
-const MIN_LOOP_SECONDS = 0.5;
+export const MIN_LOOP_SECONDS = 0.5;
 
-/** The first press marks the start, the second the end, the third clears.
- *  An end marked before the start swaps them. */
-export function pressLoop(loop: LoopRange, time: number): LoopRange {
-  if (loop.start === null) return { start: time, end: null };
-  if (loop.end === null) {
-    if (Math.abs(time - loop.start) < MIN_LOOP_SECONDS) return loop;
-    return time < loop.start ? { start: time, end: loop.start } : { start: loop.start, end: time };
-  }
+/** Mark the loop's start at `time`. An end that would no longer come at
+ *  least MIN_LOOP_SECONDS after it is cleared, to be set again. */
+export function setLoopStart(loop: LoopRange, time: number): LoopRange {
+  const keepEnd = loop.end !== null && loop.end - time >= MIN_LOOP_SECONDS;
+  return { start: time, end: keepEnd ? loop.end : null };
+}
+
+/** Mark the loop's end at `time`. Does nothing without a start, or when the
+ *  loop would be shorter than MIN_LOOP_SECONDS. An end before the start
+ *  swaps them. */
+export function setLoopEnd(loop: LoopRange, time: number): LoopRange {
+  if (loop.start === null) return loop;
+  if (Math.abs(time - loop.start) < MIN_LOOP_SECONDS) return loop;
+  return time < loop.start ? { start: time, end: loop.start } : { start: loop.start, end: time };
+}
+
+export function clearLoop(): LoopRange {
   return NO_LOOP;
 }
 

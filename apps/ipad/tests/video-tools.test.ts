@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { chapterAt, formatTimestamp, loopJump, NO_LOOP, parseChapters, pressLoop } from "../src/data/videoTools";
+import {
+  chapterAt,
+  clearLoop,
+  formatTimestamp,
+  loopJump,
+  NO_LOOP,
+  parseChapters,
+  setLoopEnd,
+  setLoopStart,
+} from "../src/data/videoTools";
 
 describe("parseChapters", () => {
   it("reads the release's JSON, in time order", () => {
@@ -38,17 +47,43 @@ describe("chapterAt and formatTimestamp", () => {
 });
 
 describe("A–B loop", () => {
-  it("marks start, end, then clears", () => {
-    const a = pressLoop(NO_LOOP, 12);
-    const ab = pressLoop(a, 20);
-    expect(ab).toEqual({ start: 12, end: 20 });
-    expect(pressLoop(ab, 30)).toEqual(NO_LOOP);
+  it("sets a start, then an end", () => {
+    const a = setLoopStart(NO_LOOP, 12);
+    expect(a).toEqual({ start: 12, end: null });
+    expect(setLoopEnd(a, 20)).toEqual({ start: 12, end: 20 });
   });
 
-  it("swaps an end before the start and ignores a double tap", () => {
-    expect(pressLoop({ start: 30, end: null }, 10)).toEqual({ start: 10, end: 30 });
+  it("moving the start keeps an end still after it", () => {
+    expect(setLoopStart({ start: 12, end: 20 }, 15)).toEqual({ start: 15, end: 20 });
+  });
+
+  it("moving the start to or past the end clears the end", () => {
+    expect(setLoopStart({ start: 12, end: 20 }, 20)).toEqual({ start: 20, end: null });
+    expect(setLoopStart({ start: 12, end: 20 }, 25)).toEqual({ start: 25, end: null });
+    // Too close to the end to be a real loop.
+    expect(setLoopStart({ start: 12, end: 20 }, 19.8)).toEqual({ start: 19.8, end: null });
+  });
+
+  it("ignores an end without a start", () => {
+    expect(setLoopEnd(NO_LOOP, 20)).toBe(NO_LOOP);
+  });
+
+  it("ignores an end that would make the loop too short", () => {
     const a = { start: 30, end: null };
-    expect(pressLoop(a, 30.1)).toBe(a);
+    expect(setLoopEnd(a, 30.1)).toBe(a);
+    expect(setLoopEnd(a, 29.9)).toBe(a);
+  });
+
+  it("swaps an end set before the start", () => {
+    expect(setLoopEnd({ start: 30, end: null }, 10)).toEqual({ start: 10, end: 30 });
+  });
+
+  it("replaces an existing end", () => {
+    expect(setLoopEnd({ start: 12, end: 20 }, 25)).toEqual({ start: 12, end: 25 });
+  });
+
+  it("clears", () => {
+    expect(clearLoop()).toEqual(NO_LOOP);
   });
 
   it("jumps back at the end", () => {

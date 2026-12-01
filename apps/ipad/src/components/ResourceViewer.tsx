@@ -12,7 +12,7 @@ import { Eyebrow } from "./PageTitle";
 import ResourceIcon, { resourceTypeLabel } from "./ResourceIcon";
 import PracticeMode, { NO_PRACTICE, type PracticeProgress } from "./PracticeMode";
 import KeyPointsPanel, { panelSections, RedFlagsCard } from "./KeyPointsPanel";
-import VideoTools from "./VideoTools";
+import { ChapterChip, ChapterList, LoopControls, Transport, useVideoPlayer } from "./VideoTools";
 import {
   ChecklistIcon,
   ChevronLeftIcon,
@@ -313,16 +313,13 @@ function Ambient({ src }: { src: string }) {
 }
 
 /** A museum-style label under a piece of media. */
-function MediaLabel({ resource, children }: { resource: Resource; children?: React.ReactNode }) {
+function MediaLabel({ resource }: { resource: Resource }) {
   return (
-    <div className="mt-5 flex items-center justify-between gap-4 px-1">
-      <div className="min-w-0">
-        <Eyebrow tone="muted">{resourceTypeLabel(resource.type)}</Eyebrow>
-        <p className="mt-1 font-display text-[1.375rem] leading-snug tracking-[-0.012em] text-balance">
-          {resource.title}
-        </p>
-      </div>
-      {children}
+    <div className="mt-5 min-w-0 px-1">
+      <Eyebrow tone="muted">{resourceTypeLabel(resource.type)}</Eyebrow>
+      <p className="mt-1 font-display text-[1.375rem] leading-snug tracking-[-0.012em] text-balance">
+        {resource.title}
+      </p>
     </div>
   );
 }
@@ -364,6 +361,7 @@ function LocalVideoPanel({ resource }: { resource: Resource }) {
   const [failed, setFailed] = useState(false);
   const src = mediaUrl(resource.asset);
   const chapters = parseChapters(resource.chapters);
+  const player = useVideoPlayer(video, chapters, src);
 
   // Switching resource or leaving the skill unmounts the player. WebKit can
   // keep a detached video playing (and its file request open) until it's
@@ -407,31 +405,41 @@ function LocalVideoPanel({ resource }: { resource: Resource }) {
   return (
     <>
       {/* No clipping or transformed wrapper around the video: both interfere
-          with WebKit's full-screen and control handling. */}
-      <video
-        ref={video}
-        src={src}
-        controls
-        playsInline
-        preload="metadata"
-        onLoadedMetadata={() => setReady(true)}
-        onError={() => setFailed(true)}
-        className="aspect-video w-full rounded-[1.5rem] bg-black shadow-raised"
-        title={resource.title}
-      >
-        Your device can’t play this video.
-      </video>
-      <MediaLabel resource={resource}>
-        <Button
-          variant="tinted"
-          icon={<ExpandIcon className="h-4 w-4" />}
+          with WebKit's full-screen handling. A plain relative wrapper for
+          the overlays is fine. There are no inline native controls; the
+          transport below drives the video, and iOS's full-screen player
+          brings its own. */}
+      <div className="relative">
+        <video
+          ref={video}
+          src={src}
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={() => setReady(true)}
+          onError={() => setFailed(true)}
+          // Tapping the picture plays or pauses, as in most players. The
+          // Play button below is the accessible control for the same thing.
+          onClick={player.togglePlay}
+          className="aspect-video w-full rounded-[1.5rem] bg-black shadow-raised"
+          title={resource.title}
+        >
+          Your device can’t play this video.
+        </video>
+        <ChapterChip chapters={chapters} player={player} />
+        <button
+          type="button"
           onClick={enterFullScreen}
           disabled={!ready}
+          aria-label="Full screen"
+          className="glass absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-45"
         >
-          Full screen
-        </Button>
-      </MediaLabel>
-      <VideoTools video={video} chapters={chapters} ready={ready} />
+          <ExpandIcon className="h-5 w-5" />
+        </button>
+      </div>
+      <Transport player={player} chapters={chapters} ready={ready} />
+      <MediaLabel resource={resource} />
+      <LoopControls player={player} ready={ready} />
+      <ChapterList chapters={chapters} player={player} ready={ready} />
     </>
   );
 }
